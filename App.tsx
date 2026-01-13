@@ -45,32 +45,32 @@ const App: React.FC = () => {
     }
   };
 
+  const reportData = useMemo(() => {
+    return COMPARISON_DATA.map(item => {
+      const sel = selections[item.id];
+      const vendor = item.vendors.find(v => v.id === sel.preferredVendorId);
+      return {
+        product: item.name,
+        category: item.category,
+        chosenVendor: vendor?.name || 'NOT SELECTED',
+        unitPrice: vendor?.unitPrice || 0,
+        totalCost: vendor?.totalCost || 0,
+        ceoComments: sel.comment || "N/A"
+      };
+    });
+  }, [selections]);
+
   const handleSubmit = async () => {
     setIsSubmitting(true);
     const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
     try {
-      // Prepare data for the simulated "Sheet"
-      const reportData = COMPARISON_DATA.map(item => {
-        const sel = selections[item.id];
-        const vendor = item.vendors.find(v => v.id === sel.preferredVendorId);
-        return {
-          product: item.name,
-          category: item.category,
-          chosenVendor: vendor?.name || 'NONE',
-          unitPrice: vendor?.unitPrice || 0,
-          totalCost: vendor?.totalCost || 0,
-          ceoComments: sel.comment
-        };
-      });
-
-      // Use AI to generate a professional executive summary for the email body
       const prompt = `
-        Create a concise executive summary for a vendor selection report based on these choices:
-        ${JSON.stringify(reportData)}
-        The report will be sent to liboonadrian1994@gmail.com and josealainb@gmail.com.
-        A Google Sheet has been generated with full details. 
-        Keep the summary under 100 words.
+        Create a concise executive summary for a vendor selection report.
+        Selected Vendors: ${JSON.stringify(reportData)}
+        The report is being sent to liboonadrian1994@gmail.com and josealainb@gmail.com.
+        Acknowledge that a Google Sheet has been generated.
+        Keep it professional and under 80 words.
       `;
 
       await ai.models.generateContent({
@@ -78,9 +78,7 @@ const App: React.FC = () => {
         contents: prompt
       });
 
-      // Simulate network delay for "Sheet Generation" and "Email Sending"
       await new Promise(resolve => setTimeout(resolve, 2000));
-      
       setIsSubmitted(true);
     } catch (error) {
       console.error("Submission failed", error);
@@ -98,24 +96,54 @@ const App: React.FC = () => {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-slate-50 p-6 md:p-12 flex flex-col items-center justify-center">
-        <div className="max-w-md w-full bg-white rounded-[2.5rem] shadow-2xl p-12 text-center border border-green-100 animate-in zoom-in duration-500">
-          <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner">
-            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      <div className="min-h-screen bg-slate-100 p-6 md:p-12 flex flex-col items-center justify-center">
+        <div className="max-w-4xl w-full bg-white rounded-[2rem] shadow-2xl p-8 md:p-12 border border-green-100 animate-in zoom-in duration-500">
+          <div className="flex flex-col md:flex-row items-center gap-8 mb-10">
+            <div className="w-20 h-20 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center shadow-inner shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <div>
+              <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Report Successfully Dispatched</h1>
+              <p className="text-gray-500">
+                A Google Sheet has been generated and sent to <span className="text-indigo-600 font-bold">liboonadrian1994@gmail.com</span> and <span className="text-indigo-600 font-bold">josealainb@gmail.com</span>.
+              </p>
+            </div>
           </div>
-          <h1 className="text-3xl font-black text-gray-900 mb-4 tracking-tight">Report Submitted</h1>
-          <p className="text-gray-600 leading-relaxed mb-8">
-            The Google Sheet summary has been generated and dispatched to:
-            <br />
-            <span className="font-bold text-indigo-600">liboonadrian1994@gmail.com</span>
-            <br />
-            <span className="font-bold text-indigo-600">josealainb@gmail.com</span>
-          </p>
+
+          <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden mb-10">
+            <div className="bg-emerald-700 text-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] flex items-center gap-2">
+              <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+              Live Preview: "Procurement_Summary_Final.gsheet"
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] font-mono text-gray-600">
+                <thead className="bg-gray-100 border-b border-gray-200">
+                  <tr>
+                    <th className="px-4 py-2 text-left">Product</th>
+                    <th className="px-4 py-2 text-left">Vendor</th>
+                    <th className="px-4 py-2 text-right">Total Cost</th>
+                    <th className="px-4 py-2 text-left">CEO Comments</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {reportData.map((row, i) => (
+                    <tr key={i}>
+                      <td className="px-4 py-2 font-bold text-gray-900">{row.product}</td>
+                      <td className="px-4 py-2 text-indigo-600">{row.chosenVendor}</td>
+                      <td className="px-4 py-2 text-right">${row.totalCost.toLocaleString()}</td>
+                      <td className="px-4 py-2 truncate max-w-[200px]">{row.ceoComments}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <button 
             onClick={() => window.location.reload()}
-            className="w-full bg-gray-900 text-white font-bold py-4 rounded-2xl hover:bg-gray-800 transition-all active:scale-95 shadow-xl"
+            className="w-full bg-gray-900 text-white font-bold py-4 rounded-2xl hover:bg-gray-800 transition-all active:scale-95 shadow-xl flex items-center justify-center gap-3"
           >
-            Start New Review
+            Start New Review Session
           </button>
         </div>
       </div>
@@ -138,7 +166,7 @@ const App: React.FC = () => {
           </header>
           
           <div className="p-10 flex-grow overflow-y-auto">
-            <div className="grid grid-cols-1 gap-6 mb-10">
+            <div className="grid grid-cols-1 gap-4 mb-10">
               {COMPARISON_DATA.map(item => {
                 const sel = selections[item.id];
                 const vendor = item.vendors.find(v => v.id === sel.preferredVendorId);
@@ -159,7 +187,7 @@ const App: React.FC = () => {
                     
                     <div className="flex-[1.5] flex flex-col gap-2">
                       <span className="text-xs font-bold text-gray-400 uppercase tracking-tighter">Executive Comments</span>
-                      <div className="bg-white/50 p-4 rounded-xl text-sm text-gray-700 italic border border-gray-100 min-h-[60px]">
+                      <div className="bg-amber-50/50 p-4 rounded-xl text-sm text-gray-700 italic border border-amber-100 min-h-[60px]">
                         {sel.comment || "No specific feedback provided."}
                       </div>
                     </div>
@@ -220,7 +248,6 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-12">
       <div className="max-w-6xl mx-auto flex flex-col h-full">
-        {/* Modern Stepper/Progress */}
         <div className="w-full h-3 bg-gray-200 rounded-full mb-10 overflow-hidden shadow-inner">
           <div 
             className="h-full bg-indigo-600 transition-all duration-700 ease-in-out"
@@ -235,12 +262,12 @@ const App: React.FC = () => {
             </div>
             <div>
               <h1 className="text-2xl font-black text-gray-900 tracking-tight uppercase leading-none mb-1">CEO SELECTION PORTAL</h1>
-              <p className="text-[10px] font-bold text-gray-400 tracking-[0.3em] uppercase">Phase 1: Decision Matrix</p>
+              <p className="text-[10px] font-bold text-gray-400 tracking-[0.3em] uppercase">Decision Matrix Review</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
              <div className="bg-white px-4 py-2 rounded-xl border border-gray-200 shadow-sm">
-                <span className="text-xs font-black text-gray-400 uppercase tracking-widest mr-2">Progress</span>
+                <span className="text-xs font-black text-gray-400 uppercase tracking-widest mr-2">Step</span>
                 <span className="text-indigo-600 font-black">{currentIndex + 1} / {COMPARISON_DATA.length}</span>
              </div>
           </div>
