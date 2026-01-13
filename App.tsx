@@ -62,7 +62,8 @@ const App: React.FC = () => {
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    // Vercel/Vite usually handle process.env.API_KEY fine if provided in the dashboard
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
 
     try {
       const prompt = `
@@ -82,7 +83,7 @@ const App: React.FC = () => {
       setIsSubmitted(true);
     } catch (error) {
       console.error("Submission failed", error);
-      alert("There was an error processing the submission. Please try again.");
+      alert("There was an error processing the submission. Please check your API key and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -97,7 +98,7 @@ const App: React.FC = () => {
   if (isSubmitted) {
     return (
       <div className="min-h-screen bg-slate-100 p-6 md:p-12 flex flex-col items-center justify-center">
-        <div className="max-w-4xl w-full bg-white rounded-[2rem] shadow-2xl p-8 md:p-12 border border-green-100 animate-in zoom-in duration-500">
+        <div className="max-w-4xl w-full bg-white rounded-[2rem] shadow-2xl p-8 md:p-12 border border-green-100">
           <div className="flex flex-col md:flex-row items-center gap-8 mb-10">
             <div className="w-20 h-20 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center shadow-inner shrink-0">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -112,7 +113,7 @@ const App: React.FC = () => {
 
           <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden mb-10">
             <div className="bg-emerald-700 text-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] flex items-center gap-2">
-              <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+              <div className="w-2 h-2 bg-white rounded-full" />
               Live Preview: "Procurement_Summary_Final.gsheet"
             </div>
             <div className="overflow-x-auto">
@@ -233,12 +234,6 @@ const App: React.FC = () => {
                 )}
               </button>
             </div>
-            
-            {stats.completed < stats.total && (
-              <p className="text-center mt-4 text-xs font-bold text-red-500 uppercase tracking-widest animate-pulse">
-                Please ensure all {stats.total} products have a preferred vendor selected.
-              </p>
-            )}
           </div>
         </div>
       </div>
@@ -273,7 +268,7 @@ const App: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-[3rem] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.1)] p-8 md:p-14 border border-gray-50 flex-grow flex flex-col min-h-[750px] transition-all">
+        <div className="bg-white rounded-[3rem] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.1)] p-8 md:p-14 border border-gray-50 flex-grow flex flex-col min-h-[750px]">
           <SlideView 
             item={currentItem} 
             selection={currentSelection}
